@@ -1,0 +1,53 @@
+
+name: Build Horyn Files APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android components
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+      - name: Prepare original Horyn Files installer
+        run: |
+          test -f horyn-files-installer.sh
+          sed -i 's|^SDK=.*|SDK="${ANDROID_HOME}"|' horyn-files-installer.sh
+          sed -i 's|^JH=.*|JH="${JAVA_HOME}"|' horyn-files-installer.sh
+
+      - name: Build APK
+        run: |
+          bash horyn-files-installer.sh
+          mkdir -p output
+          cp "$HOME/HorynFiles/Horyn-Files.apk" output/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horyn-Files-APK
+          path: output/Horyn-Files.apk
